@@ -1,7 +1,7 @@
 {
-  "name": "blackline-mail-bridge-service",
+  "name": "blackline-mail-service",
   "version": "1.0.0",
-  "description": "Multi-site FastifyJS email bridge microservice replacing legacy send-email.php",
+  "description": "a centralized mail service used by blackline websites and applications to send emails",
   "type": "module",
   "engines": {
     "node": ">=22.12.0"

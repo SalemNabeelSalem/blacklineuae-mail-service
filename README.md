@@ -1,11 +1,11 @@
-# Blackline Mail Bridge Service
+# Blackline Mail Service
 
-Multi-site **FastifyJS** email bridge microservice replacing legacy cPanel `send-email.php`.
+A centralized email service used by Blackline websites and applications to send emails using **Fastify.js** framework.
 
 ## Project Structure
 
 ```text
-blackline-mail-bridge-service/
+blackline-mail-service/
 ├── src/
 │   ├── config/        # Zod-validated environment configuration
 │   ├── plugins/       # Fastify plugins (auth, rate-limit, security, multipart, swagger)

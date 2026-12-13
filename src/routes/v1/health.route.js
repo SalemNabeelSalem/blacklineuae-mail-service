@@ -28,7 +28,7 @@ export async function healthRoutes(fastify) {
       return {
         success: true,
         status: 'ok',
-        service: 'blackline-mail-bridge-service',
+        service: 'blackline-mail-service',
         uptime: Math.floor(process.uptime()),
       };
     }

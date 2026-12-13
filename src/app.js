@@ -18,8 +18,8 @@ export async function buildApp(overrides = {}) {
     overrides.logger !== undefined
       ? overrides.logger
       : {
-          level: config.NODE_ENV === 'test' ? 'silent' : config.LOG_LEVEL,
-        };
+        level: config.NODE_ENV === 'test' ? 'silent' : config.LOG_LEVEL,
+      };
 
   const app = Fastify({
     logger: loggerOption,

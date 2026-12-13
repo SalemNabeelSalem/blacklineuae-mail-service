@@ -8,6 +8,6 @@ try {
   const { HOST, PORT } = app.config;
   await app.listen({ host: HOST, port: PORT });
 } catch (error) {
-  app.log.error(error, 'Failed to start blackline-mail-bridge-service');
+  app.log.error(error, 'Failed to start blackline-mail-service');
   process.exit(1);
 }

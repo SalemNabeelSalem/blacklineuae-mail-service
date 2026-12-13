@@ -22,7 +22,7 @@ describe('GET /health', () => {
     const body = response.json();
     expect(body.success).toBe(true);
     expect(body.status).toBe('ok');
-    expect(body.service).toBe('blackline-mail-bridge-service');
+    expect(body.service).toBe('blackline-mail-service');
     expect(typeof body.uptime).toBe('number');
   });
 });
