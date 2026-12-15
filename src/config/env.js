@@ -1,7 +1,23 @@
 // src/config/env.js
 
 import 'dotenv/config';
+import crypto from 'node:crypto';
 import { z } from 'zod';
+
+const bridgeClientSchema = z.object({
+  appId: z.string().trim().min(1, 'appId is required'),
+  brandName: z.string().trim().min(1, 'brandName is required'),
+  fromEmail: z.string().trim().email('fromEmail must be a valid email'),
+  fromName: z.string().trim().min(1, 'fromName is required'),
+  accentColor: z.string().trim().optional().default('#84754e'),
+  footerText: z.string().trim().optional(),
+  allowedRecipients: z.array(z.string().trim().email()).optional(),
+});
+
+const bridgeClientsMapSchema = z.record(
+  z.string().min(8, 'Bridge API key must be at least 8 characters'),
+  bridgeClientSchema
+);
 
 const envSchema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
@@ -15,8 +31,8 @@ const envSchema = z.object({
     .default('true')
     .transform((v) => v === 'true'),
 
-  RATE_LIMIT_MAX: z.coerce.number().int().positive().default(5),
-  RATE_LIMIT_WINDOW_MS: z.coerce.number().int().positive().default(60000),
+  RATE_LIMIT_MAX: z.coerce.number().int().positive().default(5), // 5 emails per minute
+  RATE_LIMIT_WINDOW_MS: z.coerce.number().int().positive().default(60000), // 60000 ms = 1 minute
 
   SMTP_HOST: z.string().default('localhost'),
   SMTP_PORT: z.coerce.number().int().positive().default(465),
@@ -31,8 +47,35 @@ const envSchema = z.object({
 });
 
 /**
+ * Parses BRIDGE_CLIENTS_JSON and pre-computes fixed-length SHA-256 digests
+ * so API key comparison can use `crypto.timingSafeEqual` safely.
+ */
+export function parseBridgeClients(rawJson) {
+  let rawObject;
+
+  try {
+    rawObject = JSON.parse(rawJson || '{}');
+  } catch {
+    throw new Error('Invalid environment configuration: BRIDGE_CLIENTS_JSON is not valid JSON.');
+  }
+
+  const parsed = bridgeClientsMapSchema.safeParse(rawObject); // this line validates the BRIDGE_CLIENTS_JSON object against the bridgeClientsMapSchema
+
+  if (!parsed.success) {
+    const details = parsed.error.issues
+      .map((issue) => `BRIDGE_CLIENTS_JSON.${issue.path.join('.')}: ${issue.message}`)
+      .join('; ');
+    throw new Error(`Invalid environment configuration: ${details}`);
+  }
+
+  return Object.entries(parsed.data).map(([apiKey, client]) => ({
+    digest: crypto.createHash('sha256').update(apiKey).digest(),
+    client,
+  }));
+}
+
+/**
  * Validates and returns typed runtime configuration from environment variables.
- * Separating this into a function allows tests to override env safely.
  */
 export function loadEnv(source = process.env) {
   const parsed = envSchema.safeParse(source);
@@ -44,5 +87,10 @@ export function loadEnv(source = process.env) {
     throw new Error(`Invalid environment configuration: ${details}`);
   }
 
-  return parsed.data;
+  const clients = parseBridgeClients(parsed.data.BRIDGE_CLIENTS_JSON);
+
+  return {
+    ...parsed.data,
+    clients,
+  };
 }

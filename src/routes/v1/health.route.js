@@ -29,7 +29,7 @@ export async function healthRoutes(fastify) {
         success: true,
         status: 'ok',
         service: 'blackline-mail-service',
-        uptime: Math.floor(process.uptime()),
+        uptime: Math.floor(process.uptime()), // uptime in seconds
       };
     }
   );
