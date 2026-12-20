@@ -55,28 +55,112 @@ export const sendEmailPayloadSchema = z
   });
 
 /**
- * Fastify/OpenAPI schema for request headers and the 200 JSON response.
+ * Shared JSON Schema for standardized error responses across API routes.
+ */
+export const errorResponseJsonSchema = {
+  type: 'object',
+  properties: {
+    success: { type: 'boolean', example: false },
+    message: { type: 'string' },
+    requestId: { type: 'string' },
+  },
+};
+
+/**
+ * OpenAPI 3.0.3 requestBody describing BOTH `application/json` and `multipart/form-data`
+ * payloads for `POST /api/v1/send`. Applied inside `plugins/swagger.js` via
+ * `transformObject` so it documents Swagger UI without triggering Fastify AJV body
+ * validation on multipart streams.
+ */
+export const sendEmailOpenApiRequestBody = {
+  required: true,
+  content: {
+    'application/json': {
+      schema: {
+        type: 'object',
+        required: ['to', 'subject'],
+        properties: {
+          to: { type: 'string', format: 'email', example: 'info@blacklineuae.com' },
+          replyTo: { type: 'string', format: 'email', example: 'buyer@example.com' },
+          subject: { type: 'string', maxLength: 250, example: 'Commercial Inquiry' },
+          html: { type: 'string', description: 'HTML email body (preferred when present)' },
+          message: { type: 'string', description: 'Plain-text fallback body (escaped)' },
+          text: { type: 'string', description: 'Plain-text fallback body (escaped)' },
+          name: { type: 'string', description: 'Optional sender name metadata' },
+          email: { type: 'string', format: 'email', description: 'Optional sender email metadata' },
+          clientIp: { type: 'string', description: 'Optional end-user IP for per-IP rate limiting' },
+        },
+      },
+    },
+    'multipart/form-data': {
+      schema: {
+        type: 'object',
+        required: ['to', 'subject'],
+        properties: {
+          to: { type: 'string', format: 'email', example: 'info@blacklineuae.com' },
+          replyTo: { type: 'string', format: 'email', example: 'buyer@example.com' },
+          subject: { type: 'string', maxLength: 250, example: 'Contact Form Submission' },
+          html: { type: 'string', description: 'HTML email body' },
+          message: { type: 'string', description: 'Plain-text fallback body (escaped)' },
+          text: { type: 'string', description: 'Plain-text fallback body (escaped)' },
+          clientIp: { type: 'string', description: 'Optional end-user IP for per-IP rate limiting' },
+          file: {
+            type: 'string',
+            format: 'binary',
+            description: 'Optional attachment (PDF, DOC, DOCX, JPG, PNG, WebP — max 5 MB)',
+          },
+        },
+      },
+    },
+  },
+};
+
+/**
+ * Fastify/OpenAPI schema for request headers, security, and JSON responses.
  * (Body validation is handled separately by `sendEmailPayloadSchema`.)
  */
 export const sendEmailResponseSchema = {
+  security: [{ ApiKeyAuth: [] }],
   headers: {
     type: 'object',
     properties: {
-      'x-bridge-key': { type: 'string', description: 'Per-site API bridge key' },
       'x-client-ip': { type: 'string', description: 'Optional caller IP for rate limiting' },
       'x-request-id': { type: 'string', description: 'Optional trace correlation ID' },
     },
   },
   response: {
     200: {
+      description: 'Email dispatched successfully via SMTP',
       type: 'object',
       properties: {
-        success: { type: 'boolean' },
-        message: { type: 'string' },
+        success: { type: 'boolean', example: true },
+        message: { type: 'string', example: 'Message sent successfully.' },
         // Nullable because some SMTP transports/mocks do not return a messageId
         messageId: { type: ['string', 'null'] },
         requestId: { type: 'string' },
       },
+    },
+    400: {
+      description: 'Invalid payload, missing required fields, or disallowed/oversized attachment',
+      ...errorResponseJsonSchema,
+    },
+    403: {
+      description: 'Missing/invalid X-Bridge-Key or recipient not allowed for this client key',
+      ...errorResponseJsonSchema,
+    },
+    429: {
+      description: 'Rate limit exceeded',
+      type: 'object',
+      properties: {
+        success: { type: 'boolean', example: false },
+        message: { type: 'string', example: 'Rate limit exceeded.' },
+        retryAfter: { type: 'number', description: 'Seconds until quota resets' },
+        requestId: { type: 'string' },
+      },
+    },
+    502: {
+      description: 'SMTP gateway failed to dispatch email',
+      ...errorResponseJsonSchema,
     },
   },
 };

@@ -10,6 +10,7 @@ import securityPlugin from './plugins/security.js';
 import authPlugin from './plugins/auth.js';
 import rateLimitPlugin from './plugins/rate-limit.js';
 import multipartPlugin from './plugins/multipart.js';
+import swaggerPlugin from './plugins/swagger.js';
 import { createSmtpTransporter, createMailerService } from './services/mailer.service.js';
 import { healthRoutes } from './routes/v1/health.route.js';
 import { emailRoutes } from './routes/v1/email.route.js';
@@ -89,6 +90,8 @@ export async function buildApp(overrides = {}) {
   await app.register(authPlugin);
   await app.register(rateLimitPlugin);
   await app.register(multipartPlugin);
+  // Register Swagger BEFORE routes so its `onRoute` hook captures every endpoint
+  await app.register(swaggerPlugin);
 
   // Public system routes (mounted at root so `/health` matches the HTTPS probe bypass in `security.js`)
   await app.register(healthRoutes);

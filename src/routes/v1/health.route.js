@@ -37,4 +37,68 @@ export async function healthRoutes(fastify) {
       };
     }
   );
+
+  // Readiness probe: verifies active SMTP connectivity via Nodemailer `verify()`.
+  // Intentionally unauthenticated and matched by the `/ready` HTTPS probe bypass in `plugins/security.js`.
+  fastify.get(
+    '/ready',
+    {
+      // OpenAPI documentation and Fastify response serialization schemas (200 ready / 503 not ready)
+      schema: {
+        description: 'Readiness probe checking SMTP gateway connectivity',
+        tags: ['System'],
+        response: {
+          200: {
+            description: 'Service is ready and SMTP connection succeeded',
+            type: 'object',
+            properties: {
+              success: { type: 'boolean', example: true },
+              status: { type: 'string', example: 'ready' },
+              service: { type: 'string', example: 'blacklineuae-mail-service' },
+              smtp: { type: 'string', example: 'connected' },
+              requestId: { type: 'string' },
+            },
+          },
+          503: {
+            description: 'SMTP gateway is unreachable',
+            type: 'object',
+            properties: {
+              success: { type: 'boolean', example: false },
+              status: { type: 'string', example: 'not_ready' },
+              service: { type: 'string', example: 'blacklineuae-mail-service' },
+              smtp: { type: 'string', example: 'unreachable' },
+              message: { type: 'string', example: 'SMTP gateway unavailable.' },
+              requestId: { type: 'string' },
+            },
+          },
+        },
+      },
+    },
+    async (request, reply) => {
+      try {
+        await fastify.mailer.verifyConnection();
+
+        return {
+          success: true,
+          status: 'ready',
+          service: 'blacklineuae-mail-service',
+          smtp: 'connected',
+          requestId: request.id,
+        };
+      } catch (error) {
+        // Log full SMTP failure for tracing via `requestId`; return 503 so load balancers stop routing traffic
+        request.log.error({ err: error }, 'SMTP readiness check failed');
+
+        return reply.code(503).send({
+          success: false,
+          status: 'not_ready',
+          service: 'blacklineuae-mail-service',
+          smtp: 'unreachable',
+          // Safe generic message to avoid exposing internal SMTP host/credential details
+          message: 'SMTP gateway unavailable.',
+          requestId: request.id,
+        });
+      }
+    }
+  );
 }
