@@ -1,9 +1,11 @@
 // src/config/env.js
 
+// Load variables from `.env` into `process.env` as a side effect on module import
 import 'dotenv/config';
 import crypto from 'node:crypto';
 import { z } from 'zod';
 
+// Schema for each per-site client profile inside `BRIDGE_CLIENTS_JSON`
 const bridgeClientSchema = z.object({
   appId: z.string().trim().min(1, 'appId is required'),
   brandName: z.string().trim().min(1, 'brandName is required'),
@@ -14,11 +16,13 @@ const bridgeClientSchema = z.object({
   allowedRecipients: z.array(z.string().trim().email()).optional(),
 });
 
+// Maps `<apiKey>` (min 8 chars) -> client branding and recipient allowlist config
 const bridgeClientsMapSchema = z.record(
   z.string().min(8, 'Bridge API key must be at least 8 characters'),
   bridgeClientSchema
 );
 
+// Validates raw string env vars; booleans use enum + transform because `z.coerce.boolean()` treats `"false"` as `true`
 const envSchema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   PORT: z.coerce.number().int().positive().default(4000),
@@ -47,8 +51,8 @@ const envSchema = z.object({
 });
 
 /**
- * Parses BRIDGE_CLIENTS_JSON and pre-computes fixed-length SHA-256 digests
- * so API key comparison can use `crypto.timingSafeEqual` safely.
+ * Parses `BRIDGE_CLIENTS_JSON` and pre-computes fixed-length SHA-256 digests
+ * so API key comparison in `plugins/auth.js` can use `crypto.timingSafeEqual` safely.
  */
 export function parseBridgeClients(rawJson) {
   let rawObject;

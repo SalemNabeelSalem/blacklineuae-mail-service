@@ -1,17 +1,23 @@
 // src/plugins/auth.js
 
-import crypto from 'node:crypto'; // is used to hash the incoming API key and perform constant-time comparison.
-import fp from 'fastify-plugin'; //  is a Fastify utility that allows you to wrap a plugin so it can safely share the parent server instance.
+import crypto from 'node:crypto';
+import fp from 'fastify-plugin';
 
 /**
  * Multi-site API key authentication plugin.
- * Compares X-Bridge-Key against configured client SHA-256 digests using
- * `crypto.timingSafeEqual` and attaches `request.bridgeClient`.
+ * Validates incoming requests using a shared API key in the `X-Bridge-Key`
+ * HTTP header against pre-computed client SHA-256 digests from `config/env.js`.
  */
 async function authPlugin(fastify) {
+  // Pre-declare request property so Fastify optimizes the request shape
   fastify.decorateRequest('bridgeClient', null);
 
+  /**
+   * Fastify hook that validates `X-Bridge-Key` and attaches the matched
+   * client context to `request.bridgeClient` and `request.log`.
+   */
   fastify.decorate('authenticateBridge', async function authenticateBridge(request, reply) {
+    // Normalize header: handle repeated headers and strip accidental quotes/whitespace
     const rawHeader = request.headers['x-bridge-key'];
     const headerValue = Array.isArray(rawHeader) ? rawHeader[0] : rawHeader;
     const cleanKey = typeof headerValue === 'string'
@@ -29,11 +35,12 @@ async function authPlugin(fastify) {
       });
     }
 
+    // Hash to a fixed 32-byte SHA-256 digest (required by crypto.timingSafeEqual)
     const incomingDigest = crypto.createHash('sha256').update(cleanKey).digest();
 
     let matchedClient = null;
     for (const entry of clients) {
-      // Check every configured client without early break to avoid leaking key index
+      // Iterate all clients without an early break to avoid leaking key position via timing
       if (crypto.timingSafeEqual(incomingDigest, entry.digest)) {
         matchedClient = entry.client;
       }
@@ -48,11 +55,13 @@ async function authPlugin(fastify) {
       });
     }
 
+    // Attach authenticated client metadata and scope request logs to its appId
     request.bridgeClient = matchedClient;
     request.log = request.log.child({ appId: matchedClient.appId });
   });
 }
 
+// Wrap with fastify-plugin so decorators are shared with the parent Fastify scope
 export default fp(authPlugin, {
   name: 'auth-plugin',
 });

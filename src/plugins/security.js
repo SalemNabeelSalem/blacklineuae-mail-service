@@ -4,18 +4,20 @@ import fp from 'fastify-plugin';
 import helmet from '@fastify/helmet';
 
 /**
- * Registers HTTP security headers (@fastify/helmet) and enforces HTTPS
+ * Registers HTTP security headers (`@fastify/helmet`) and enforces HTTPS
  * in production (skipping internal container liveness/readiness probes).
  */
 async function securityPlugin(fastify) {
   await fastify.register(helmet, {
-    xFrameOptions: { action: 'deny' }, // means site cannot be embedded in iframes from other sites
-    xContentTypeOptions: true, // means browser should not try to guess the content type
-    // Keep CSP disabled so Swagger UI (/docs) assets load cleanly in E1.4
-    contentSecurityPolicy: false, // Content Security Policy disabled so Swagger UI (/docs) assets load cleanly in E1.4
+    xFrameOptions: { action: 'deny' }, // Block iframe embedding (clickjacking protection)
+    xContentTypeOptions: true, // Prevent MIME-type sniffing (X-Content-Type-Options: nosniff)
+    contentSecurityPolicy: false, // Disabled so Swagger UI (/docs) assets load cleanly in E1.4
   });
 
+  // Reject plain HTTP traffic in production, except internal health/readiness probes.
+  // Relies on `trustProxy: true` in `app.js` so `request.protocol` reflects `X-Forwarded-Proto`.
   fastify.addHook('onRequest', async (request, reply) => {
+    // Strip query string so e.g. `/health?verbose=1` still matches the probe check
     const path = request.url.split('?')[0];
     const isProbe = path === '/health' || path === '/ready';
 
@@ -38,6 +40,7 @@ async function securityPlugin(fastify) {
   });
 }
 
+// Wrap with fastify-plugin so security headers and hooks apply to the parent scope
 export default fp(securityPlugin, {
   name: 'security-plugin',
 });

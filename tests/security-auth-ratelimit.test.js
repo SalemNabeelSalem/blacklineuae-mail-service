@@ -4,6 +4,7 @@ import { describe, it, expect, afterEach } from 'vitest';
 import { loadEnv } from '../src/config/env.js';
 import { buildApp } from '../src/app.js';
 
+// Two distinct bridge clients for verifying multi-site auth and per-app rate-limit isolation
 const TEST_CLIENTS = JSON.stringify({
   'site-a-secret-key-1234': {
     appId: 'blacklineuae',
@@ -19,25 +20,28 @@ const TEST_CLIENTS = JSON.stringify({
   },
 });
 
+// Builds a validated test config with a low default rate limit (2 req/min) for fast assertions
 function createTestConfig(overrides = {}) {
   return loadEnv({
     NODE_ENV: 'test',
     RATE_LIMIT_MAX: '2',
     RATE_LIMIT_WINDOW_MS: '60000',
     BRIDGE_CLIENTS_JSON: TEST_CLIENTS,
-    ...overrides,
+    ...overrides, // overrides default values
   });
 }
 
 describe('Security, Auth, Rate Limiting & Request IDs', () => {
-  const apps = [];
+  const apps = []; // store apps
 
+  // Close every Fastify instance created during a test to prevent leaked hooks/handles
   afterEach(async () => {
     while (apps.length) {
       await apps.pop().close();
     }
   });
 
+  // Creates an isolated app with silenced logs and a synthetic protected/rate-limited endpoint
   async function makeApp(configOverrides = {}) {
     const app = await buildApp({
       config: createTestConfig(configOverrides),
@@ -67,27 +71,30 @@ describe('Security, Auth, Rate Limiting & Request IDs', () => {
   it('sets security headers and echoes X-Request-Id', async () => {
     const app = await makeApp();
 
-    const res1 = await app.inject({ method: 'GET', url: '/health' });
+    const res1 = await app.inject({ method: 'GET', url: '/health' }); // health check
     expect(res1.statusCode).toBe(200);
     expect(res1.headers['x-frame-options']).toBe('DENY'); // means site cannot be embedded in iframes from other sites
     expect(res1.headers['x-content-type-options']).toBe('nosniff'); // means browser should not try to guess the content type
     expect(res1.headers['x-request-id']).toBeTruthy(); // means the request id is generated and can be used for tracing
 
+    // Caller-supplied correlation ID must be echoed back as response header
     const customId = 'req-trace-12345';
     const res2 = await app.inject({
       method: 'GET',
       url: '/health',
       headers: { 'x-request-id': customId },
     });
-    expect(res2.headers['x-request-id']).toBe(customId);
+    expect(res2.headers['x-request-id']).toBe(customId); // ensures caller-supplied correlation ID is echoed in response header
   });
 
   it('enforces HTTPS in production on API routes while allowing /health probe', async () => {
     const app = await makeApp({ NODE_ENV: 'production' });
 
+    // Liveness probe bypasses HTTPS enforcement even in production
     const healthRes = await app.inject({ method: 'GET', url: '/health' });
     expect(healthRes.statusCode).toBe(200);
 
+    // Plain HTTP request to an API route is rejected with 405
     const httpApiRes = await app.inject({
       method: 'POST',
       url: '/api/v1/test-protected',
@@ -96,6 +103,7 @@ describe('Security, Auth, Rate Limiting & Request IDs', () => {
     expect(httpApiRes.statusCode).toBe(405);
     expect(httpApiRes.json().success).toBe(false);
 
+    // Forwarded HTTPS header is honored because `trustProxy: true` is enabled in `app.js`
     const httpsApiRes = await app.inject({
       method: 'POST',
       url: '/api/v1/test-protected',
