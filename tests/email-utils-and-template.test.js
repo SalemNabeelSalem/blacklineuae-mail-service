@@ -107,6 +107,26 @@ describe('file-validator magic-byte checks', () => {
       })
     ).rejects.toMatchObject({ statusCode: 400, message: 'File size exceeds limit.' });
   });
+
+  it('rejects generic ZIP archive disguised as .docx (missing word/ entry)', async () => {
+    await expect(
+      validateAttachment({
+        buffer: Buffer.concat([
+          Buffer.from([0x50, 0x4b, 0x03, 0x04]),
+          Buffer.from('payload/script.sh'),
+        ]),
+        filename: 'fake.docx',
+      })
+    ).rejects.toMatchObject({ statusCode: 400, message: 'Invalid file format.' });
+  });
+
+  it('returns null for empty attachment buffer', async () => {
+    const result = await validateAttachment({
+      buffer: Buffer.alloc(0),
+      filename: 'empty.pdf',
+    });
+    expect(result).toBeNull();
+  });
 });
 
 // Unit tests for branded HTML email rendering and escaping behavior
@@ -139,5 +159,16 @@ describe('template.service renderEmailTemplate', () => {
 
     expect(html).toContain('<h3>Commercial RFQ</h3><p>Item 1</p>');
     expect(html).toContain('Black Line UAE');
+  });
+
+  it('falls back to #0d0d0d when accentColor is not a valid hex color', () => {
+    const html = renderEmailTemplate({
+      title: 'Safe Color',
+      body: 'Hello',
+      accentColor: 'red; background:url(javascript:alert(1))',
+    });
+
+    expect(html).toContain('background-color:#0d0d0d;');
+    expect(html).not.toContain('javascript:');
   });
 });

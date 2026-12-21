@@ -3,6 +3,7 @@
 import { describe, it, expect, afterEach, vi } from 'vitest';
 import { loadEnv } from '../src/config/env.js';
 import { buildApp } from '../src/app.js';
+import { MAX_ATTACHMENT_BYTES } from '../src/utils/file-validator.js';
 
 // Test bridge client fixture with a single-recipient allowlist
 const CLIENTS_JSON = JSON.stringify({
@@ -61,15 +62,16 @@ describe('POST /api/v1/send', () => {
   });
 
   // Creates an isolated Fastify app with a mocked SMTP transporter and test env config
-  async function setupApp({ sendMailImpl } = {}) {
+  async function setupApp({ sendMailImpl, envOverrides = {} } = {}) {
     const sendMail = vi.fn(
       sendMailImpl || (async () => ({ messageId: '<msg-123@blacklineuae.com>', accepted: ['info@blacklineuae.com'] }))
     );
 
+    const close = vi.fn();
     const transporter = {
       sendMail,
       verify: vi.fn(async () => true),
-      close: vi.fn(),
+      close,
     };
 
     const app = await buildApp({
@@ -78,13 +80,14 @@ describe('POST /api/v1/send', () => {
         RATE_LIMIT_MAX: '20',
         RATE_LIMIT_WINDOW_MS: '60000',
         BRIDGE_CLIENTS_JSON: CLIENTS_JSON,
+        ...envOverrides,
       }),
       logger: false,
       transporter,
     });
 
     apps.push(app);
-    return { app, sendMail };
+    return { app, sendMail, close };
   }
 
   it('returns 403 when X-Bridge-Key is missing or invalid', async () => {
@@ -250,5 +253,131 @@ describe('POST /api/v1/send', () => {
     expect(res.statusCode).toBe(502);
     expect(res.json().success).toBe(false);
     expect(res.json().message).toBe('Server failed to dispatch email.');
+  });
+
+  it('returns 400 when required fields (to, subject, or body) are missing', async () => {
+    const { app, sendMail } = await setupApp();
+
+    const payloads = [
+      { subject: 'Missing recipient', message: 'Hello' },
+      { to: 'info@blacklineuae.com', message: 'Missing subject' },
+      { to: 'info@blacklineuae.com', subject: 'Missing body' },
+      { to: 'info@blacklineuae.com', subject: 'Whitespace body', html: '   ' },
+    ];
+
+    for (const payload of payloads) {
+      const res = await app.inject({
+        method: 'POST',
+        url: '/api/v1/send',
+        headers: { 'x-bridge-key': 'blackline-key-123456' },
+        payload,
+      });
+
+      expect(res.statusCode).toBe(400);
+      expect(res.json().success).toBe(false);
+    }
+
+    expect(sendMail).not.toHaveBeenCalled();
+  });
+
+  it('rejects oversized multipart attachment (> 5 MB) with 400', async () => {
+    const { app, sendMail } = await setupApp();
+
+    const { body, contentType } = buildMultipartBody({
+      fields: {
+        to: 'info@blacklineuae.com',
+        subject: 'Too big',
+        message: 'Oversized file test',
+      },
+      file: {
+        filename: 'huge.pdf',
+        contentType: 'application/pdf',
+        buffer: Buffer.concat([
+          Buffer.from('%PDF-1.4\n'),
+          Buffer.alloc(MAX_ATTACHMENT_BYTES + 1024, 0x41),
+        ]),
+      },
+    });
+
+    const res = await app.inject({
+      method: 'POST',
+      url: '/api/v1/send',
+      headers: {
+        'x-bridge-key': 'blackline-key-123456',
+        'content-type': contentType,
+      },
+      payload: body,
+    });
+
+    expect(res.statusCode).toBe(400);
+    expect(res.json().message).toBe('File size exceeds limit.');
+    expect(sendMail).not.toHaveBeenCalled();
+  });
+
+  it('enforces 429 rate limit directly on POST /api/v1/send using JSON clientIp', async () => {
+    const { app, sendMail } = await setupApp({
+      envOverrides: { RATE_LIMIT_MAX: '2' },
+    });
+
+    const payload = {
+      to: 'info@blacklineuae.com',
+      subject: 'Rate limit test',
+      message: 'Hello',
+      clientIp: '198.51.100.77',
+    };
+
+    const r1 = await app.inject({
+      method: 'POST',
+      url: '/api/v1/send',
+      headers: { 'x-bridge-key': 'blackline-key-123456' },
+      payload,
+    });
+    const r2 = await app.inject({
+      method: 'POST',
+      url: '/api/v1/send',
+      headers: { 'x-bridge-key': 'blackline-key-123456' },
+      payload,
+    });
+    const r3 = await app.inject({
+      method: 'POST',
+      url: '/api/v1/send',
+      headers: { 'x-bridge-key': 'blackline-key-123456' },
+      payload,
+    });
+
+    expect(r1.statusCode).toBe(200);
+    expect(r2.statusCode).toBe(200);
+    expect(r3.statusCode).toBe(429);
+    expect(r3.json()).toMatchObject({
+      success: false,
+      message: 'Rate limit exceeded.',
+    });
+    expect(sendMail).toHaveBeenCalledTimes(2);
+  });
+
+  it('escapes HTML tags inside plain-text `message` field end-to-end', async () => {
+    const { app, sendMail } = await setupApp();
+
+    const res = await app.inject({
+      method: 'POST',
+      url: '/api/v1/send',
+      headers: { 'x-bridge-key': 'blackline-key-123456' },
+      payload: {
+        to: 'info@blacklineuae.com',
+        subject: 'XSS test',
+        message: 'Price < 10 AED\n<script>alert(1)</script>',
+      },
+    });
+
+    expect(res.statusCode).toBe(200);
+    const renderedHtml = sendMail.mock.calls[0][0].html;
+    expect(renderedHtml).toContain('Price &lt; 10 AED<br>&lt;script&gt;alert(1)&lt;/script&gt;');
+  });
+
+  it('closes SMTP transporter pool when Fastify shuts down', async () => {
+    const { app, close } = await setupApp();
+    apps.pop(); // remove from afterEach so we control close explicitly
+    await app.close();
+    expect(close).toHaveBeenCalledTimes(1);
   });
 });
