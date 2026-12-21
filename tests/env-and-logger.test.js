@@ -11,9 +11,9 @@ describe('env config validation', () => {
       JSON.stringify({
         'strong-key-123456': {
           appId: 'blacklineuae',
-          brandName: 'Black Line UAE',
+          brandName: 'Blackline UAE',
           fromEmail: 'info@blacklineuae.com',
-          fromName: 'Black Line UAE',
+          fromName: 'Blackline UAE',
         },
       })
     );
@@ -25,7 +25,7 @@ describe('env config validation', () => {
     // Default `accentColor` should be applied when omitted
     expect(clients[0].client).toMatchObject({
       appId: 'blacklineuae',
-      brandName: 'Black Line UAE',
+      brandName: 'Blackline UAE',
       accentColor: '#84754e',
     });
   });

@@ -9,9 +9,9 @@ import { MAX_ATTACHMENT_BYTES } from '../src/utils/file-validator.js';
 const CLIENTS_JSON = JSON.stringify({
   'blackline-key-123456': {
     appId: 'blacklineuae',
-    brandName: 'Black Line UAE',
+    brandName: 'Blackline UAE',
     fromEmail: 'info@blacklineuae.com',
-    fromName: 'Black Line UAE',
+    fromName: 'Blackline UAE',
     accentColor: '#84754e',
     allowedRecipients: ['info@blacklineuae.com'],
   },
@@ -140,7 +140,7 @@ describe('POST /api/v1/send', () => {
     const mailArg = sendMail.mock.calls[0][0];
     expect(mailArg.subject).toBe('Commercial RFQ Bcc: evil@attacker.com');
     expect(mailArg.replyTo).toBe('buyer@company.com');
-    expect(mailArg.from).toBe('"Black Line UAE" <info@blacklineuae.com>');
+    expect(mailArg.from).toBe('"Blackline UAE" <info@blacklineuae.com>');
   });
 
   it('dispatches multipart/form-data email with valid PDF attachment (FormData compatibility)', async () => {

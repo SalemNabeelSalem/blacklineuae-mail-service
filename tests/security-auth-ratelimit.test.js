@@ -8,9 +8,9 @@ import { buildApp } from '../src/app.js';
 const TEST_CLIENTS = JSON.stringify({
   'site-a-secret-key-1234': {
     appId: 'blacklineuae',
-    brandName: 'Black Line UAE',
+    brandName: 'Blackline UAE',
     fromEmail: 'info@blacklineuae.com',
-    fromName: 'Black Line UAE',
+    fromName: 'Blackline UAE',
   },
   'site-b-secret-key-5678': {
     appId: 'bawabatalbaharain',

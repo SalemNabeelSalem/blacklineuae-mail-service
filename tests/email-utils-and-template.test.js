@@ -154,11 +154,11 @@ describe('template.service renderEmailTemplate', () => {
     const html = renderEmailTemplate({
       title: 'RFQ',
       body: '<h3>Commercial RFQ</h3><p>Item 1</p>',
-      brandName: 'Black Line UAE',
+      brandName: 'Blackline UAE',
     });
 
     expect(html).toContain('<h3>Commercial RFQ</h3><p>Item 1</p>');
-    expect(html).toContain('Black Line UAE');
+    expect(html).toContain('Blackline UAE');
   });
 
   it('falls back to #0d0d0d when accentColor is not a valid hex color', () => {
