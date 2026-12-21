@@ -20,6 +20,13 @@ async function swaggerPlugin(fastify) {
     return;
   }
 
+  // Strip any trailing slash; fall back to local address when PUBLIC_URL is unset
+  const serverUrl = (
+    fastify.config.PUBLIC_URL || `http://localhost:${fastify.config.PORT}`
+  ).replace(/\/+$/, '');
+  const serverDescription =
+    fastify.config.NODE_ENV === 'production' ? 'Production Server' : 'Local Development Server';
+
   await fastify.register(swagger, {
     openapi: {
       openapi: '3.0.3',
@@ -29,6 +36,12 @@ async function swaggerPlugin(fastify) {
           'Multi-site transactional email bridge microservice powered by FastifyJS & Nodemailer SMTP.',
         version: 'v1.0.0',
       },
+      servers: [
+        {
+          url: serverUrl,
+          description: serverDescription,
+        },
+      ],
       tags: [
         { name: 'System', description: 'Liveness and SMTP readiness probes' },
         { name: 'Email', description: 'Authenticated transactional email dispatch' },
@@ -58,6 +71,20 @@ async function swaggerPlugin(fastify) {
 
   await fastify.register(swaggerUi, {
     routePrefix: '/docs',
+    theme: {
+      title: 'Blackline UAE Mail Service API',
+      css: [
+        {
+          filename: 'custom.css',
+          content: `
+            /* Hides the Explore bar in the topbar (keeps the theme toggle icon) */
+            .swagger-ui .topbar .download-url-wrapper { display: none !important; }
+            /* Hides the /docs/json link under the API title */
+            .swagger-ui .info .link { display: none !important; }
+          `,
+        },
+      ],
+    },
     uiConfig: {
       docExpansion: 'list', // Show endpoint summaries expanded without opening every body by default
       deepLinking: true, // Allow direct links to specific tags/operations via URL hash

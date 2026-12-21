@@ -12,6 +12,7 @@ export async function healthRoutes(fastify) {
     {
       // OpenAPI documentation and Fastify response serialization schema
       schema: {
+        summary: 'Health check endpoint',
         description: 'Basic liveness probe for container orchestration',
         tags: ['System'],
         response: {
@@ -45,6 +46,7 @@ export async function healthRoutes(fastify) {
     {
       // OpenAPI documentation and Fastify response serialization schemas (200 ready / 503 not ready)
       schema: {
+        summary: 'SMTP readiness check',
         description: 'Readiness probe checking SMTP gateway connectivity',
         tags: ['System'],
         response: {

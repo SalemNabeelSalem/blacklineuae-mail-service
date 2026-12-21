@@ -27,6 +27,8 @@ const envSchema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   PORT: z.coerce.number().int().positive().default(4000),
   HOST: z.string().min(1).default('0.0.0.0'),
+  // Optional public base URL used in the OpenAPI `servers` dropdown (defaults to local URL in dev)
+  PUBLIC_URL: z.string().trim().url('PUBLIC_URL must be a valid URL').optional().or(z.literal('')),
   LOG_LEVEL: z
     .enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent'])
     .default('info'),

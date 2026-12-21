@@ -56,6 +56,7 @@ export async function emailRoutes(fastify) {
       },
       // Body schema is omitted here because multipart/JSON bodies are unified and validated via Zod below
       schema: {
+        summary: 'Send transactional email',
         description: 'Send a branded transactional email (JSON or multipart/form-data with optional attachment)',
         tags: ['Email'],
         ...sendEmailResponseSchema,
