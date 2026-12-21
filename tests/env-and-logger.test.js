@@ -12,7 +12,7 @@ describe('env config validation', () => {
         'strong-key-123456': {
           appId: 'blacklineuae',
           brandName: 'Blackline UAE',
-          fromEmail: 'info@blacklineuae.com',
+          fromEmail: 'info@example.com',
           fromName: 'Blackline UAE',
         },
       })

@@ -80,7 +80,7 @@ export const sendEmailOpenApiRequestBody = {
         type: 'object',
         required: ['to', 'subject'],
         properties: {
-          to: { type: 'string', format: 'email', example: 'info@blacklineuae.com' },
+          to: { type: 'string', format: 'email', example: 'info@example.com' },
           replyTo: { type: 'string', format: 'email', example: 'buyer@example.com' },
           subject: { type: 'string', maxLength: 250, example: 'Commercial Inquiry' },
           html: { type: 'string', description: 'HTML email body (preferred when present)' },
@@ -97,7 +97,7 @@ export const sendEmailOpenApiRequestBody = {
         type: 'object',
         required: ['to', 'subject'],
         properties: {
-          to: { type: 'string', format: 'email', example: 'info@blacklineuae.com' },
+          to: { type: 'string', format: 'email', example: 'info@example.com' },
           replyTo: { type: 'string', format: 'email', example: 'buyer@example.com' },
           subject: { type: 'string', maxLength: 250, example: 'Contact Form Submission' },
           html: { type: 'string', description: 'HTML email body' },

@@ -10,10 +10,10 @@ const CLIENTS_JSON = JSON.stringify({
   'blackline-key-123456': {
     appId: 'blacklineuae',
     brandName: 'Blackline UAE',
-    fromEmail: 'info@blacklineuae.com',
+    fromEmail: 'info@example.com',
     fromName: 'Blackline UAE',
     accentColor: '#84754e',
-    allowedRecipients: ['info@blacklineuae.com'],
+    allowedRecipients: ['info@example.com'],
   },
 });
 
@@ -64,7 +64,7 @@ describe('POST /api/v1/send', () => {
   // Creates an isolated Fastify app with a mocked SMTP transporter and test env config
   async function setupApp({ sendMailImpl, envOverrides = {} } = {}) {
     const sendMail = vi.fn(
-      sendMailImpl || (async () => ({ messageId: '<msg-123@blacklineuae.com>', accepted: ['info@blacklineuae.com'] }))
+      sendMailImpl || (async () => ({ messageId: '<msg-123@example.com>', accepted: ['info@example.com'] }))
     );
 
     const close = vi.fn();
@@ -97,7 +97,7 @@ describe('POST /api/v1/send', () => {
       method: 'POST',
       url: '/api/v1/send',
       payload: {
-        to: 'info@blacklineuae.com',
+        to: 'info@example.com',
         subject: 'Test',
         html: '<p>Hello</p>',
       },
@@ -119,7 +119,7 @@ describe('POST /api/v1/send', () => {
         'x-request-id': 'trace-json-1',
       },
       payload: {
-        to: 'info@blacklineuae.com',
+        to: 'info@example.com',
         replyTo: 'buyer@company.com',
         subject: 'Commercial RFQ\r\nBcc: evil@attacker.com',
         html: '<p>Quote items</p>',
@@ -131,7 +131,7 @@ describe('POST /api/v1/send', () => {
     expect(res.json()).toEqual({
       success: true,
       message: 'Message sent successfully.',
-      messageId: '<msg-123@blacklineuae.com>',
+      messageId: '<msg-123@example.com>',
       requestId: 'trace-json-1',
     });
 
@@ -140,7 +140,7 @@ describe('POST /api/v1/send', () => {
     const mailArg = sendMail.mock.calls[0][0];
     expect(mailArg.subject).toBe('Commercial RFQ Bcc: evil@attacker.com');
     expect(mailArg.replyTo).toBe('buyer@company.com');
-    expect(mailArg.from).toBe('"Blackline UAE" <info@blacklineuae.com>');
+    expect(mailArg.from).toBe('"Blackline UAE" <info@example.com>');
   });
 
   it('dispatches multipart/form-data email with valid PDF attachment (FormData compatibility)', async () => {
@@ -148,7 +148,7 @@ describe('POST /api/v1/send', () => {
 
     const { body, contentType } = buildMultipartBody({
       fields: {
-        to: 'info@blacklineuae.com',
+        to: 'info@example.com',
         replyTo: 'client@example.com',
         subject: 'Contact Form Submission',
         clientIp: '198.51.100.5',
@@ -186,7 +186,7 @@ describe('POST /api/v1/send', () => {
 
     const { body, contentType } = buildMultipartBody({
       fields: {
-        to: 'info@blacklineuae.com',
+        to: 'info@example.com',
         subject: 'Spoofed upload',
         message: 'Check attachment',
       },
@@ -243,7 +243,7 @@ describe('POST /api/v1/send', () => {
       url: '/api/v1/send',
       headers: { 'x-bridge-key': 'blackline-key-123456' },
       payload: {
-        to: 'info@blacklineuae.com',
+        to: 'info@example.com',
         subject: 'Will fail',
         message: 'Test',
       },
@@ -260,9 +260,9 @@ describe('POST /api/v1/send', () => {
 
     const payloads = [
       { subject: 'Missing recipient', message: 'Hello' },
-      { to: 'info@blacklineuae.com', message: 'Missing subject' },
-      { to: 'info@blacklineuae.com', subject: 'Missing body' },
-      { to: 'info@blacklineuae.com', subject: 'Whitespace body', html: '   ' },
+      { to: 'info@example.com', message: 'Missing subject' },
+      { to: 'info@example.com', subject: 'Missing body' },
+      { to: 'info@example.com', subject: 'Whitespace body', html: '   ' },
     ];
 
     for (const payload of payloads) {
@@ -285,7 +285,7 @@ describe('POST /api/v1/send', () => {
 
     const { body, contentType } = buildMultipartBody({
       fields: {
-        to: 'info@blacklineuae.com',
+        to: 'info@example.com',
         subject: 'Too big',
         message: 'Oversized file test',
       },
@@ -320,7 +320,7 @@ describe('POST /api/v1/send', () => {
     });
 
     const payload = {
-      to: 'info@blacklineuae.com',
+      to: 'info@example.com',
       subject: 'Rate limit test',
       message: 'Hello',
       clientIp: '198.51.100.77',
@@ -363,7 +363,7 @@ describe('POST /api/v1/send', () => {
       url: '/api/v1/send',
       headers: { 'x-bridge-key': 'blackline-key-123456' },
       payload: {
-        to: 'info@blacklineuae.com',
+        to: 'info@example.com',
         subject: 'XSS test',
         message: 'Price < 10 AED\n<script>alert(1)</script>',
       },

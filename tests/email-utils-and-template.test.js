@@ -34,8 +34,8 @@ describe('sanitize utilities', () => {
   });
 
   it('validates email syntax and rejects CRLF', () => {
-    expect(isValidEmail('info@blacklineuae.com')).toBe(true);
-    expect(isValidEmail('info@blacklineuae.com\r\nBcc:x@y.com')).toBe(false);
+    expect(isValidEmail('info@example.com')).toBe(true);
+    expect(isValidEmail('info@example.com\r\nBcc:x@y.com')).toBe(false);
     expect(isValidEmail('not-an-email')).toBe(false);
   });
 });

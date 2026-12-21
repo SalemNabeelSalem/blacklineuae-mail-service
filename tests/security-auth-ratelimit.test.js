@@ -9,13 +9,13 @@ const TEST_CLIENTS = JSON.stringify({
   'site-a-secret-key-1234': {
     appId: 'blacklineuae',
     brandName: 'Blackline UAE',
-    fromEmail: 'info@blacklineuae.com',
+    fromEmail: 'info@example.com',
     fromName: 'Blackline UAE',
   },
   'site-b-secret-key-5678': {
     appId: 'bawabatalbaharain',
     brandName: 'Bawabat Al Bahrain',
-    fromEmail: 'info@bawabatalbaharain.com',
+    fromEmail: 'info@example.com',
     fromName: 'Bawabat Al Bahrain',
   },
 });
