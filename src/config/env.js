@@ -36,7 +36,8 @@ const envSchema = z.object({
     .enum(['true', 'false'])
     .default('true')
     .transform((v) => v === 'true'),
-
+  SWAGGER_USER: z.string().trim().default(''),
+  SWAGGER_PASS: z.string().trim().default(''),
   RATE_LIMIT_MAX: z.coerce.number().int().positive().default(5), // 5 emails per minute
   RATE_LIMIT_WINDOW_MS: z.coerce.number().int().positive().default(60000), // 60000 ms = 1 minute
 

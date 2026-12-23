@@ -1,5 +1,6 @@
 // src/plugins/swagger.js
 
+import crypto from 'node:crypto';
 import fp from 'fastify-plugin';
 import swagger from '@fastify/swagger';
 import swaggerUi from '@fastify/swagger-ui';
@@ -19,6 +20,39 @@ async function swaggerPlugin(fastify) {
     fastify.log.info('Swagger UI disabled (ENABLE_SWAGGER=false)');
     return;
   }
+
+  /**
+    // Optional HTTP Basic Auth for `/docs` and `/docs/*` when both env vars are set
+    const { SWAGGER_USER, SWAGGER_PASS } = fastify.config;
+  
+    if (SWAGGER_USER && SWAGGER_PASS) {
+      const expected = Buffer.from(`${SWAGGER_USER}:${SWAGGER_PASS}`);
+  
+      fastify.addHook('onRequest', async (request, reply) => {
+        const path = request.url.split('?')[0];
+        if (path !== '/docs' && !path.startsWith('/docs/')) return;
+  
+        const header = request.headers.authorization || '';
+        const provided = header.startsWith('Basic ')
+          ? Buffer.from(header.slice(6), 'base64')
+          : null;
+  
+        const valid =
+          provided !== null &&
+          provided.length === expected.length &&
+          crypto.timingSafeEqual(provided, expected);
+  
+        if (!valid) {
+          reply.header('WWW-Authenticate', 'Basic realm="API Docs"');
+          return reply.code(401).send({
+            success: false,
+            message: 'Authentication required.',
+            requestId: request.id,
+          });
+        }
+      });
+    }
+  */
 
   // Strip any trailing slash; fall back to local address when PUBLIC_URL is unset
   const serverUrl = (

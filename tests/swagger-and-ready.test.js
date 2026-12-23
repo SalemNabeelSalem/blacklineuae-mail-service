@@ -142,4 +142,54 @@ describe('GET /ready & OpenAPI / Swagger UI (/docs)', () => {
     expect(uiRes.statusCode).toBe(404);
     expect(jsonRes.statusCode).toBe(404);
   });
+
+  /*
+  it('requires HTTP Basic Auth for /docs and /docs/json when SWAGGER_USER and SWAGGER_PASS are set', async () => {
+    const { app } = await setupApp({
+      envOverrides: {
+        SWAGGER_USER: 'admin',
+        SWAGGER_PASS: 'super-secret-pass',
+      },
+    });
+
+    // Missing credentials -> 401 with WWW-Authenticate challenge
+    const noAuthUi = await app.inject({ method: 'GET', url: '/docs/' });
+    expect(noAuthUi.statusCode).toBe(401);
+    expect(noAuthUi.headers['www-authenticate']).toBe('Basic realm="API Docs"');
+    expect(noAuthUi.json()).toMatchObject({
+      success: false,
+      message: 'Authentication required.',
+    });
+
+    // Wrong credentials -> 401 on /docs/json as well
+    const badHeader = `Basic ${Buffer.from('admin:wrong-pass').toString('base64')}`;
+    const badAuthJson = await app.inject({
+      method: 'GET',
+      url: '/docs/json',
+      headers: { authorization: badHeader },
+    });
+    expect(badAuthJson.statusCode).toBe(401);
+
+    // Valid credentials -> 200 on both /docs/ and /docs/json
+    const goodHeader = `Basic ${Buffer.from('admin:super-secret-pass').toString('base64')}`;
+    const goodAuthUi = await app.inject({
+      method: 'GET',
+      url: '/docs/',
+      headers: { authorization: goodHeader },
+    });
+    const goodAuthJson = await app.inject({
+      method: 'GET',
+      url: '/docs/json',
+      headers: { authorization: goodHeader },
+    });
+    expect(goodAuthUi.statusCode).toBe(200);
+    expect(goodAuthJson.statusCode).toBe(200);
+
+    // System probes must stay accessible without Swagger Basic Auth
+    const healthRes = await app.inject({ method: 'GET', url: '/health' });
+    const readyRes = await app.inject({ method: 'GET', url: '/ready' });
+    expect(healthRes.statusCode).toBe(200);
+    expect(readyRes.statusCode).toBe(200);
+  });
+  */
 });
