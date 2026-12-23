@@ -41,7 +41,7 @@ const envSchema = z.object({
   RATE_LIMIT_MAX: z.coerce.number().int().positive().default(5), // 5 emails per minute
   RATE_LIMIT_WINDOW_MS: z.coerce.number().int().positive().default(60000), // 60000 ms = 1 minute
 
-  SMTP_HOST: z.string().default('localhost'),
+  SMTP_HOST: z.string().default('127.0.0.1'),
   SMTP_PORT: z.coerce.number().int().positive().default(465),
   SMTP_SECURE: z
     .enum(['true', 'false'])

@@ -56,7 +56,7 @@ async function swaggerPlugin(fastify) {
 
   // Strip any trailing slash; fall back to local address when PUBLIC_URL is unset
   const serverUrl = (
-    fastify.config.PUBLIC_URL || `http://localhost:${fastify.config.PORT}`
+    fastify.config.PUBLIC_URL || `http://127.0.0.1:${fastify.config.PORT}`
   ).replace(/\/+$/, '');
   const serverDescription =
     fastify.config.NODE_ENV === 'production' ? 'Production Server' : 'Local Development Server';
