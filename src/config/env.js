@@ -30,7 +30,7 @@ const envSchema = z.object({
   // Optional public base URL used in the OpenAPI `servers` dropdown (defaults to local URL in dev)
   PUBLIC_URL: z.string().trim().url('PUBLIC_URL must be a valid URL').optional().or(z.literal('')),
   LOG_LEVEL: z
-    .enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent'])
+    .enum(['fatal', 'error', 'warn', 'info', 'success', 'debug', 'trace', 'silent'])
     .default('info'),
   ENABLE_SWAGGER: z
     .enum(['true', 'false'])

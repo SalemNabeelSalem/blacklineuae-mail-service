@@ -13,6 +13,9 @@ export function buildLoggerConfig(config) {
 
   const baseConfig = {
     level: config.LOG_LEVEL,
+    customLevels: {
+      success: 35, // between info (30) and warn (40)
+    },
     // Static fields included on every log line for filtering in log aggregators
     base: {
       service: 'blacklineuae-mail-service',
@@ -42,10 +45,19 @@ export function buildLoggerConfig(config) {
           colorize: true,
           translateTime: 'SYS:HH:MM:ss',
           ignore: 'pid,hostname',
+          customLevels: 'success:35',
+          customColors: 'info:blue,success:green,debug:magenta',
+          useOnlyCustomProps: false, // keep built-in INFO/WARN/ERROR levels and colors
         },
       },
     };
   }
 
-  return baseConfig;
+  return {
+    ...baseConfig,
+    // Emit "level":"success" / "info" / "warn" / "error" instead of numbers (30/40/50)
+    formatters: {
+      level: (label) => ({ level: label }),
+    },
+  };
 }

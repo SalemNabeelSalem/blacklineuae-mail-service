@@ -91,7 +91,8 @@ export async function emailRoutes(fastify) {
         attachment,
       });
 
-      request.log.info(
+      (request.log.success ?? request.log.info).call(
+        request.log,
         {
           to,
           messageId: result.messageId,
